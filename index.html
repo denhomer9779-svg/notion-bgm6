@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>背景音樂播放器</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            background: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        
+        .music-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 15px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .click-prompt {
+            font-size: 14px;
+            color: #FF7E67;
+            margin-right: 5px;
+            animation: bounce 1.5s infinite;
+        }
+        
+        .volume-icon {
+            font-size: 16px;
+            color: #555;
+        }
+        
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 80px;
+            height: 3px;
+            background: #ccc;
+            border-radius: 2px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #FF7E67;
+            cursor: pointer;
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #FF7E67;
+            cursor: pointer;
+            border: none;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="music-control">
+        <div class="click-prompt">點擊我 -></div>
+        <div class="volume-icon">🔊</div>
+        <input type="range" id="volume" min="0" max="1" step="0.1" value="0.2">
+    </div>
+
+    <audio id="backgroundMusic">
+        <source src="https://www.dropbox.com/scl/fi/70n7j9t0d14ch0fqfx6e1/.m4a?rlkey=6g9vnrtzzwls0bav2m6r8iwfb&st=77tix2e7&dl=1" type="audio/mp4">
+    </audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const audio = document.getElementById('backgroundMusic');
+            const volumeControl = document.getElementById('volume');
+            const clickPrompt = document.querySelector('.click-prompt');
+            
+            // 設置初始音量為20%
+            audio.volume = 0.2;
+            volumeControl.value = 0.2;
+            
+            // 音量控制
+            volumeControl.addEventListener('input', function() {
+                audio.volume = volumeControl.value;
+            });
+            
+            // 自動播放音樂一次
+            function playMusicOnce() {
+                // 先嘗試直接播放
+                const playPromise = audio.play();
+                
+                if (playPromise !== undefined) {
+                    playPromise
+                        .then(() => {
+                            console.log("音樂開始播放");
+                            // 播放成功後隱藏提示
+                            clickPrompt.style.display = 'none';
+                        })
+                        .catch(error => {
+                            // 自動播放被阻止，需要用戶交互
+                            console.log("自動播放被阻止，需要用戶交互");
+                            
+                            // 顯示提示並添加頁面點擊事件監聽器
+                            clickPrompt.style.display = 'block';
+                            
+                            document.addEventListener('click', function playOnClick() {
+                                audio.play()
+                                    .then(() => {
+                                        console.log("音樂開始播放");
+                                        // 移除點擊事件監聽器並隱藏提示
+                                        document.removeEventListener('click', playOnClick);
+                                        clickPrompt.style.display = 'none';
+                                    })
+                                    .catch(e => console.error("播放失敗:", e));
+                            }, { once: true });
+                        });
+                }
+            }
+            
+            // 監聽音樂結束事件
+            audio.addEventListener('ended', function() {
+                console.log("音樂播放完畢");
+                // 重置播放位置
+                audio.currentTime = 0;
+            });
+            
+            // 頁面載入後嘗試自動播放
+            setTimeout(playMusicOnce, 1000);
+        });
+    </script>
+</body>
+</html>
